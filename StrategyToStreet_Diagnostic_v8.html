@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Strategy Translation Diagnostic — Strategy to Street</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{min-height:100vh;background:#0D1F3C;font-family:Georgia,serif;color:#fff;display:flex;flex-direction:column;align-items:center;padding:0 20px 80px;}
+.wrap{width:100%;max-width:700px;}
+.header{width:100%;max-width:700px;padding:48px 0 32px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:40px;}
+.kicker{font-family:Arial,sans-serif;font-size:11px;letter-spacing:0.18em;color:#C8102E;font-weight:700;text-transform:uppercase;margin-bottom:14px;}
+.header h1{font-size:clamp(20px,4vw,30px);font-weight:700;line-height:1.25;margin-bottom:12px;color:#fff;}
+.header p{color:rgba(255,255,255,0.78);font-size:15px;line-height:1.65;max-width:540px;}
+.progress-row{display:flex;justify-content:space-between;margin-bottom:10px;}
+.prog-left{font-family:Arial,sans-serif;font-size:12px;color:rgba(255,255,255,0.35);letter-spacing:0.06em;}
+.prog-right{font-family:Arial,sans-serif;font-size:12px;color:#C8102E;font-weight:700;letter-spacing:0.05em;}
+.prog-bg{height:2px;background:rgba(255,255,255,0.08);border-radius:2px;margin-bottom:36px;}
+.prog-fill{height:100%;background:#C8102E;border-radius:2px;transition:width 0.4s ease;}
+.q-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:32px 36px;margin-bottom:18px;transition:opacity 0.25s ease,transform 0.25s ease;}
+.q-card p{font-size:clamp(15px,2.5vw,18px);line-height:1.7;color:#fff;}
+.q-card.fade{opacity:0;transform:translateY(8px);}
+.behavioral-tag{font-family:Arial,sans-serif;font-size:10px;letter-spacing:0.14em;color:#C8102E;font-weight:700;text-transform:uppercase;margin-bottom:10px;}
+.options{display:flex;flex-direction:column;gap:10px;margin-bottom:28px;}
+.opt{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:16px 22px;color:rgba(255,255,255,0.88);font-size:14px;line-height:1.55;text-align:left;cursor:pointer;transition:all 0.16s ease;font-family:Georgia,serif;display:flex;align-items:flex-start;gap:14px;width:100%;}
+.opt:hover{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.18);}
+.opt.sel{background:rgba(200,16,46,0.14);border-color:#C8102E;color:#fff;}
+.radio{width:20px;height:20px;min-width:20px;border-radius:50%;border:2px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;margin-top:2px;transition:all 0.16s ease;flex-shrink:0;}
+.opt.sel .radio{border-color:#C8102E;background:#C8102E;}
+.rdot{width:7px;height:7px;border-radius:50%;background:#fff;display:none;}
+.opt.sel .rdot{display:block;}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:36px;}
+.btn{font-family:Arial,sans-serif;border-radius:6px;cursor:pointer;transition:all 0.16s ease;font-size:13px;font-weight:600;border:none;}
+.btn-back{background:transparent;border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.5);padding:10px 20px;}
+.btn-back:disabled{color:rgba(255,255,255,0.18);cursor:not-allowed;}
+.btn-next{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);color:#fff;padding:10px 22px;}
+.btn-submit{background:#C8102E;color:#fff;padding:13px 34px;letter-spacing:0.06em;text-transform:uppercase;}
+.btn-submit:hover{background:#a50d26;}
+.hidden{display:none;}
+.dots{display:flex;justify-content:center;gap:8px;}
+.dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.14);cursor:pointer;transition:all 0.2s ease;}
+.dot.cur{width:10px;height:10px;background:#C8102E;}
+.dot.ans{background:rgba(200,16,46,0.4);}
+
+/* Email gate */
+.gate{width:100%;max-width:700px;text-align:center;padding-top:20px;}
+.gate-icon{font-size:48px;margin-bottom:24px;}
+.gate h2{font-size:clamp(18px,3vw,26px);font-weight:700;margin-bottom:12px;line-height:1.3;}
+.gate p{color:rgba(255,255,255,0.78);font-size:15px;line-height:1.7;max-width:520px;margin:0 auto 32px;}
+.gate-bullets{text-align:left;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:24px 28px;margin-bottom:32px;max-width:480px;margin-left:auto;margin-right:auto;}
+.gate-bullet{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;font-size:14px;color:rgba(255,255,255,0.88);line-height:1.5;}
+.gate-bullet:last-child{margin-bottom:0;}
+.gate-bullet-icon{color:#C8102E;font-weight:700;font-family:Arial,sans-serif;min-width:18px;}
+.email-row{display:flex;gap:10px;max-width:460px;margin:0 auto 16px;flex-wrap:wrap;}
+.email-input{flex:1;min-width:200px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:13px 18px;color:#fff;font-size:14px;font-family:Georgia,serif;outline:none;}
+.email-input::placeholder{color:rgba(255,255,255,0.3);}
+.email-input:focus{border-color:#C8102E;}
+.btn-gate{background:#C8102E;color:#fff;padding:13px 26px;border-radius:6px;font-size:13px;font-weight:700;font-family:Arial,sans-serif;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;border:none;white-space:nowrap;}
+.btn-gate:hover{background:#a50d26;}
+.gate-skip{background:transparent;border:none;color:rgba(255,255,255,0.25);font-size:13px;cursor:pointer;font-family:Arial,sans-serif;text-decoration:underline;margin-top:8px;}
+.gate-note{font-size:12px;color:rgba(255,255,255,0.2);font-family:Arial,sans-serif;margin-top:10px;}
+
+/* Results */
+.result-card{border-radius:12px;padding:34px 38px;margin-bottom:24px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.04);}
+.result-hdr{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;margin-bottom:18px;}
+.result-lbl{font-family:Arial,sans-serif;font-size:11px;letter-spacing:0.15em;font-weight:700;text-transform:uppercase;margin-bottom:8px;}
+.result-level{font-size:clamp(18px,3vw,26px);font-weight:700;margin-bottom:5px;}
+.result-tag{font-size:15px;color:rgba(255,255,255,0.82);font-style:italic;}
+.score-box{border-radius:8px;padding:10px 18px;text-align:center;min-width:72px;}
+.score-num{font-size:28px;font-weight:700;font-family:Arial,sans-serif;}
+.score-den{font-size:10px;color:rgba(255,255,255,0.35);font-family:Arial,sans-serif;letter-spacing:0.06em;}
+.result-ceiling{background:rgba(200,16,46,0.08);border-left:3px solid #C8102E;border-radius:0 8px 8px 0;padding:16px 20px;margin:16px 0;font-size:14px;color:rgba(255,255,255,0.8);line-height:1.65;font-style:italic;}
+.result-desc{color:rgba(255,255,255,0.88);font-size:15px;line-height:1.7;}
+.breakdown-lbl{font-family:Arial,sans-serif;font-size:11px;letter-spacing:0.13em;color:rgba(255,255,255,0.3);text-transform:uppercase;margin-bottom:14px;}
+.bd-item{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,0.05);align-items:flex-start;}
+.bd-badge{width:26px;height:26px;min-width:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;font-family:Arial,sans-serif;margin-top:2px;}
+.bd-ceil{font-family:Arial,sans-serif;font-size:11px;color:rgba(255,255,255,0.3);letter-spacing:0.05em;text-transform:uppercase;margin-bottom:3px;}
+.bd-ans{color:rgba(255,255,255,0.85);font-size:14px;line-height:1.5;}
+.cta-box{background:rgba(200,16,46,0.07);border:1px solid rgba(200,16,46,0.2);border-radius:12px;padding:34px 38px;text-align:center;margin-bottom:24px;}
+.cta-kick{font-family:Arial,sans-serif;font-size:11px;letter-spacing:0.15em;color:#C8102E;font-weight:700;text-transform:uppercase;margin-bottom:14px;}
+.cta-hl{font-size:clamp(15px,2.5vw,18px);font-weight:700;margin-bottom:10px;line-height:1.45;color:#fff;}
+.cta-sub{color:rgba(255,255,255,0.72);font-size:13px;margin-bottom:26px;line-height:1.65;}
+.cta-actions{display:flex;flex-direction:column;gap:12px;align-items:center;}
+.cta-btn-primary{display:inline-block;background:#C8102E;color:#fff;padding:15px 38px;border-radius:6px;font-size:13px;font-weight:700;font-family:Arial,sans-serif;letter-spacing:0.07em;text-transform:uppercase;text-decoration:none;transition:background 0.16s ease;cursor:pointer;border:none;}
+.cta-btn-primary:hover{background:#a50d26;}
+.cta-btn-secondary{background:transparent;border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);padding:12px 28px;border-radius:6px;font-size:13px;font-family:Arial,sans-serif;cursor:pointer;transition:all 0.16s ease;}
+.cta-btn-secondary:hover{border-color:rgba(255,255,255,0.4);color:#fff;}
+.retake{display:block;text-align:center;background:transparent;border:none;color:rgba(255,255,255,0.25);font-size:13px;cursor:pointer;font-family:Arial,sans-serif;text-decoration:underline;margin-top:4px;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.fade-in{animation:fadeIn 0.4s ease forwards;}
+@media(max-width:480px){.q-card{padding:24px 20px;}.result-card{padding:24px 20px;}.cta-box{padding:24px 20px;}.email-row{flex-direction:column;}.gate-bullets{padding:18px 20px;}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="kicker">Strategy to Street</div>
+  <h1>The Strategy Translation Diagnostic</h1>
+  <p>Eight questions. A precise picture of how far your strategy is actually traveling — and where it stops.</p>
+</div>
+
+<div class="wrap" id="quiz-section">
+  <div class="progress-row">
+    <span class="prog-left" id="prog-label">QUESTION 1 OF 8</span>
+    <span class="prog-right" id="ceil-label"></span>
+  </div>
+  <div class="prog-bg"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  <div class="q-card" id="q-card">
+    <div class="behavioral-tag hidden" id="behavioral-tag">BEHAVIORAL INDICATOR</div>
+    <p id="q-text"></p>
+  </div>
+  <div class="options" id="opts"></div>
+  <div class="nav">
+    <button class="btn btn-back" id="btn-back" onclick="goBack()" disabled>&#8592; Back</button>
+    <span>
+      <button class="btn btn-next hidden" id="btn-next" onclick="goNext()">Next &#8594;</button>
+      <button class="btn btn-submit hidden" id="btn-submit" onclick="showGate()">See My Results &#8594;</button>
+    </span>
+  </div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<!-- EMAIL GATE -->
+<div class="wrap gate hidden fade-in" id="gate-section">
+  <div class="gate-icon">&#128274;</div>
+  <h2>Your results are ready.</h2>
+  <p>Enter your email to unlock your full results and receive a personalized summary — including where your gap is likely originating and a diagnostic question to bring to your leadership team this week.</p>
+  <div class="gate-bullets">
+    <div class="gate-bullet"><span class="gate-bullet-icon">&#10003;</span>The specific ceiling where your strategy is losing integrity</div>
+    <div class="gate-bullet"><span class="gate-bullet-icon">&#10003;</span>What that gap typically costs — Win Rate, pipeline conversion, turnover patterns</div>
+    <div class="gate-bullet"><span class="gate-bullet-icon">&#10003;</span>One question to bring to your leadership team this week</div>
+  </div>
+  <div class="email-row">
+    <input class="email-input" type="email" id="email-input" placeholder="Your work email address" />
+    <button class="btn-gate" onclick="submitEmail()">Send My Results</button>
+  </div>
+  <div id="email-error" style="color:#C8102E;font-size:13px;font-family:Arial,sans-serif;margin-top:6px;text-align:center;display:none;">Please enter a valid email address.</div>
+  <div><button class="gate-skip" onclick="skipEmail()">Skip — just show me the results</button></div>
+  <div class="gate-note">No spam. No sequences. One summary, delivered once.</div>
+</div>
+
+<!-- RESULTS -->
+<div class="wrap hidden fade-in" id="results-section">
+  <div class="result-card" id="result-card">
+    <div class="result-hdr">
+      <div>
+        <div class="result-lbl" id="r-label">Your Result</div>
+        <div class="result-level" id="r-level"></div>
+        <div class="result-tag" id="r-tag"></div>
+      </div>
+      <div class="score-box" id="score-box">
+        <div class="score-num" id="score-num"></div>
+        <div class="score-den">OUT OF 32</div>
+      </div>
+    </div>
+    <div class="result-ceiling" id="r-ceiling"></div>
+    <p class="result-desc" id="r-desc"></p>
+  </div>
+
+  <div style="margin-bottom:28px">
+    <div class="breakdown-lbl">Your Responses by Ceiling</div>
+    <div id="breakdown"></div>
+  </div>
+
+  <div class="cta-box">
+    <div class="cta-kick">Next Step</div>
+    <p class="cta-hl" id="cta-hl"></p>
+    <p class="cta-sub">The conversation is diagnostic, not a sales pitch. In 45 minutes, the patterns that are stalling growth become visible. From there, the sequence is clear.</p>
+    <div class="cta-actions">
+      <a href="https://strategystostreet.com" class="cta-btn-primary">Schedule a Diagnostic Conversation &#8594;</a>
+      <button class="cta-btn-secondary" onclick="openSummary()">&#128196; Download / Print My Summary</button>
+    </div>
+  </div>
+
+  <button class="retake" onclick="retake()">Retake the diagnostic</button>
+</div>
+
+<script>
+var Qs=[
+  {c:"dilution",behavioral:false,
+   text:"If a customer visited three of your locations in different regions, would they experience the same company — same positioning, same language, same commercial approach?",
+   opts:[
+    {t:"Yes, consistently — we have deliberate systems that ensure this",s:4},
+    {t:"Mostly, with some natural variation by market",s:3},
+    {t:"Noticeably different depending on who's leading each location",s:2},
+    {t:"We've never tested this — and that itself is the answer",s:1}
+   ]},
+  {c:"accountability",behavioral:false,
+   text:"Can your branch or regional managers articulate how their daily decisions connect to the company's current strategy — not last year's, this year's?",
+   opts:[
+    {t:"Yes — they can draw a clear line from their decisions to strategic outcomes",s:4},
+    {t:"Most can. A few are running on instinct and habit",s:3},
+    {t:"It varies significantly by manager and location",s:2},
+    {t:"Honestly, no — and leadership has been filling that gap personally",s:1}
+   ]},
+  {c:"commercial",behavioral:false,
+   text:"When your customer-facing teams are in front of a senior buyer — a CFO, a VP of Operations — can they credibly connect your offering to that buyer's business priorities, not just your product specs?",
+   opts:[
+    {t:"Consistently — they engage at a business level, not just a product level",s:4},
+    {t:"Some reps can. Others default to product and price",s:3},
+    {t:"Rarely — most conversations stay at the product and delivery level",s:2},
+    {t:"No — and we're losing deals to competitors who can",s:1}
+   ]},
+  {c:"dilution",behavioral:false,
+   text:"After your last significant strategic shift — new market, acquisition, service expansion — how long did it take for the change to be consistently reflected in how your customer-facing teams positioned the company?",
+   opts:[
+    {t:"Within a quarter — we have a deliberate translation process",s:4},
+    {t:"3 to 6 months, with some locations slower than others",s:3},
+    {t:"6 to 12 months — and we're not sure it fully landed",s:2},
+    {t:"It never fully translated — some locations are still running the old playbook",s:1}
+   ]},
+  {c:"accountability",behavioral:false,
+   text:"When a deal stalls or a key customer relationship softens, how quickly can your leadership team identify where in the organization the breakdown occurred?",
+   opts:[
+    {t:"Quickly — we have clear visibility into where strategy meets execution",s:4},
+    {t:"We can usually figure it out, though it takes longer than it should",s:3},
+    {t:"It takes significant time and the answer is often unclear",s:2},
+    {t:"We typically don't know until it's too late to course-correct",s:1}
+   ]},
+  {c:"accountability",behavioral:true,
+   text:"In the last 90 days, how many times has a pricing or scope decision made at the branch level surprised you — either higher or lower than you would have made it?",
+   opts:[
+    {t:"Rarely or never — decisions at the branch level are consistently in range",s:4},
+    {t:"A few times — isolated enough that I addressed it individually",s:3},
+    {t:"Regularly — it's a pattern I've noticed but haven't fully resolved",s:2},
+    {t:"Often enough that I've stopped being surprised — it's just how it works",s:1}
+   ]},
+  {c:"dilution",behavioral:true,
+   text:"When you visit a location unannounced and sit in on a customer conversation, how often does the rep's positioning of your company match what you would have said?",
+   opts:[
+    {t:"Almost always — the core message is consistent even if the style varies",s:4},
+    {t:"Often, but there are gaps in emphasis or language I'd want to correct",s:3},
+    {t:"Sometimes — the rep knows the product but isn't framing the company's value the way I would",s:2},
+    {t:"Rarely — I typically hear a version of the company I barely recognize",s:1}
+   ]},
+  {c:"commercial",behavioral:true,
+   text:"When a competitor is selected over you, how often does your team know specifically what value argument they lost on — versus simply being told it came down to price?",
+   opts:[
+    {t:"Usually — we do systematic loss reviews and the feedback is specific",s:4},
+    {t:"Sometimes — we get decent feedback but it isn't consistent across the team",s:3},
+    {t:"Rarely — most loss feedback is vague or price-related and we accept it",s:2},
+    {t:"Almost never — we don't have a real loss review process and price is the default explanation",s:1}
+   ]}
+];
+
+var ceilNames={dilution:"The Dilution Problem",accountability:"The Accountability Gap",commercial:"The Commercial Confidence Deficit"};
+
+var VARIANTS={
+  urgent:{
+    dilution:{
+      level:"Urgent Gap",
+      tag:"Your strategy is reaching some of your locations. It isn't reaching all of them — and the gap has been running long enough to be setting in.",
+      ceiling:"The first signal almost never shows up in the numbers. It shows up in language — the rep who says \"we'll try their way next time,\" the location still using the old company name, the manager whose team describes the business differently than leadership does. By the time those signals are visible, the gap has usually been running for two quarters or more. Across integrations where these patterns were still present at the 180-day mark, it is rare to see locations achieve their full synergy targets inside the first year. One important exception: in bolt-on acquisitions where the acquired brand intentionally remains market-facing, some legacy signals persist by design — what matters there is not the logo on the building but the language inside the operation. When managers still speak in terms of their way and our way, the commercial system has not integrated regardless of what the brand architecture says.",
+      desc:"The cost is not a single line item. It accumulates as margin given away inconsistently across locations, a customer base that experiences several versions of your company rather than one, and an EBITDA that refuses to improve because the operating principles that would enable consolidation were never installed. In post-acquisition P&L reviews, flat margins and persistent COGS variance are almost always the fingerprint of a strategy that reached the leadership team but not the street. The longer the translation gap runs, the more expensive it becomes to close — because the locations have now built operating habits, customer commitments, and informal standards that predate the strategy you're trying to install.",
+      cta:"Schedule a Diagnostic Conversation to locate where strategy is losing integrity across your locations and build the translation system that closes it."
+    },
+    accountability:{
+      level:"Urgent Gap",
+      tag:"The strategy is set. The accountability chain is broken — and it's been running long enough that the organization has learned to work around it.",
+      ceiling:"The signal is not a dashboard anomaly. It's a language pattern — the same sentences appearing across locations and roles within a short window. On the field side: \"I'm not bringing anyone else in, I can't risk it.\" \"If I introduce the new product line and it fails, I own the fallout.\" In your leadership meetings: managers arbitrating credit and ownership rather than coaching deal strategy. Your best reps building workarounds rather than using the system you built. In post-acquisition and growth scenarios, the first 90 days are expected friction. If these patterns are still present at the 180-day mark, they are not settling down. They are setting in — and a company running a meaningful gap for a year is absorbing compounding losses across win rate, margin, and cost of sale that began accruing in month one, before the conversation that could have happened at month six.",
+      desc:"The P&L signature is specific: forecast credibility erodes as exception-protected books become opaque to pipeline management, new-product revenue underperforms plan, and SG&A per rep climbs as management time shifts from coaching to chasing information. Revenue concentration risk increases as your largest books run outside the system — which means the company becomes dependent on individuals it cannot manage or replace without significant disruption. The disciplined high performers recalibrate or leave, and the departures are almost never attributed to the accountability gap. They're attributed to better offers, market conditions, personal decisions. If the governance was published, the coverage model was announced, and the behaviors still didn't change — the question worth answering is which layer is missing: the structural signal, the manager assessment, or the leadership installation. That is the conversation a diagnostic is designed to surface.",
+      cta:"Schedule a Diagnostic Conversation to locate where the accountability chain has fractured and what a structural reset requires at your current stage of scale."
+    },
+    commercial:{
+      level:"Urgent Gap",
+      tag:"Your teams know the product. They are not winning on value — and the gap is audible in the customer conversation before it appears in the numbers.",
+      ceiling:"When strategy hasn't reached the customer-facing team, it shows up in a predictable degradation sequence. Value proposition clarity breaks first — the rep can't say the value in one clean sentence and fills the space with features, tenure, and service claims, leaving the customer to do the work of connecting the dots. Without that anchor, target customer selection misaligns, competitive differentiation collapses to generic claims, and pricing becomes the tension-release valve — discounts moving earlier in the conversation before value is established. The tell that surfaces this fastest without sitting in on a call: ask five reps independently, \"Why should a customer choose us instead of the next viable option?\" If you don't hear the same answer in one clean sentence anchored in customer outcome rather than company attributes, you are at step one of the degradation sequence.",
+      desc:"A company running a meaningful Commercial Confidence gap for a year is absorbing compounding losses across win rate, margin, and cost of sale that began accruing in month one — before the conversation that could have happened at month six. In P&L terms: Win Rate erosion at the proposal stage, average deal size compressed as reps sell units rather than scope, SG&A rising as managers spend time chasing participation rather than driving demand, and ramp time running 50–100% longer than plan as reps default to familiar terrain rather than new product motion. Fix value articulation first. The other five signatures of commercial confidence breakdown begin to tighten when the first one is addressed. Ignore it and you will chase symptoms in pricing, targeting, and operations without touching the structural cause.",
+      cta:"Schedule a Diagnostic Conversation to identify where commercial confidence is breaking down and install the plays, language, and coaching system that closes the gap."
+    }
+  },
+  moderate:{
+    dilution:{
+      level:"Developing Gap",
+      tag:"Your strategy is translating through some managers and not others. That inconsistency is the gap — and it widens with every leadership transition and acquisition.",
+      ceiling:"The most pervasive and least diagnosed failure in strategy transmission is not resistance — it's translation. A manager who attends the leadership session, absorbs the values, and returns to their team without ever making those values concrete has not transmitted the strategy. They've transmitted words. The gap between \"we value accountability\" and \"here is what accountability looks like when a customer calls with a complaint you didn't cause\" is the entire gap between strategy and street. In a typical mid-sized industrial manufacturer or distributor, the managers who can reliably convert strategy into daily observable behavior are closer to one in eight to one in ten. Most companies believe they have more of them than they actually do — because they confuse translation capability with high personal performance, strong relationships, and tenure. These are not the same skill.",
+      desc:"The cost of the translation gap is diffuse and rarely attributed correctly: customer-facing teams making discretionary decisions without a shared framework, the customer experience varying by whoever picks up the phone, and service recovery costs accumulating in accounts where the experience was supposed to be the differentiator. In environments where a structured translation kit didn't exist, manager performance on strategy translation varied by a factor of three to four across the same organization — with identical strategy, identical teams, and identical markets. The variable was not talent. It was structured support. If eighty to ninety percent of your managers cannot naturally translate strategy to the street, and you haven't provided that support, eighty to ninety percent of your execution quality is being left to chance.",
+      cta:"Schedule a Diagnostic Conversation to identify where in the translation chain the breakdown is occurring — and what a structured system would need to address to close it."
+    },
+    accountability:{
+      level:"Developing Gap",
+      tag:"Leaders are executing — not all of them to the same strategy. The gap is present and building.",
+      ceiling:"The most reliable early signal that a manager has stopped holding the strategy is who they're making exceptions for. In almost every multi-site environment, the exception goes to the highest performer — the rep with the biggest book, the most tenure, the loudest pushback. The manager tells themselves it's pragmatic. What it communicates to the entire team is which behaviors are truly non-negotiable and which are negotiable for the right person. Once that signal is sent, the standard doesn't recover without direct intervention at the manager level. The CRM non-compliance example is nearly universal — it appears in almost every multi-site environment as the first place standards fracture, precisely because it's easy to rationalize.",
+      desc:"Agreement in the meeting followed by dissent in the hallway is the single most destructive manager behavior in a strategy translation context — and the hardest to surface because it's invisible to leadership. The tell is a specific pattern: rollout metrics look fine — attendance at training, completion of required steps — but behavioral change is absent. The strategy was received. It was also quietly rejected one conversation at a time. The question that surfaces this fastest: \"What did you hear in the hallway in the three days after the last strategy session that you didn't hear in the room?\" If there's a pause before the answer — or if the answer shifts from what was said to who said it — the pattern is almost certainly present. That pause is itself the diagnostic. Permission-seeking on routine decisions is the fastest field audit: if you hear it three or more times in a single team meeting for decisions that should be inside the rep's authority, the accountability structure was never made clear.",
+      cta:"Schedule a Diagnostic Conversation to locate where the accountability gap is running and intervene before it becomes the pattern the organization builds around."
+    },
+    commercial:{
+      level:"Developing Gap",
+      tag:"The commercial capability exists in your organization — unevenly. The gap between your top performers and the rest of the team is wider than it should be.",
+      ceiling:"The value proposition clarity breakdown is the leading indicator for everything that follows. A rep who cannot state the value in one clean, defensible sentence will default on pricing posture, competitive differentiation, and customer targeting in predictable sequence. The cross-cutting tell that surfaces this without sitting in on a customer call: listen for permission-seeking on routine decisions — \"let me see if I'm allowed to\" for things that should be inside the rep's authority. If it happens more than twice in a single team meeting, the accountability structure was never made clear and the team is managing uncertainty by escalating rather than deciding. The absence of \"what we don't do\" is equally diagnostic: \"we do everything\" is the sound of a strategy that never defined its focus reaching the customer without edges.",
+      desc:"Commercial confidence doesn't return all at once and it doesn't announce itself in metrics first. The first signal is audible before it's measurable: the rep who states value or price and stops talking — no nervous justification, no pre-discount warm-up, no rush to fill the quiet. That silence tolerance shift is almost always the first to appear — often showing up within weeks, not quarters, of the right coaching environment. It is the leading indicator that the other five confidence signals will follow. The gap between your top commercial performers and the rest of the team is a strategy translation gap, not a talent gap — and it can be closed when it's correctly diagnosed.",
+      cta:"Schedule a Diagnostic Conversation to identify where commercial confidence is breaking down and what coaching design, not encouragement, would close the gap systematically."
+    }
+  },
+  strong:{
+    dilution:{
+      level:"Strong Alignment",
+      tag:"Your strategy is reaching the street. The question is whether your translation systems are built to hold through what comes next.",
+      ceiling:"Strong alignment at your current scale is a real asset and a genuine competitive advantage — most industrial and distribution companies at your stage cannot say the same. The risk is not what's happening now. It is what happens when the next acquisition closes, the next leadership transition occurs, or the next geographic expansion moves faster than the systems built to carry strategy. The first signal of dilution almost never shows up in the numbers. It shows up in language — the location that starts describing the company differently, the new manager whose team hasn't absorbed the values, the acquisition target whose informal standards predate yours by a decade. By the time those signals are visible, the gap has usually been running for two quarters.",
+      desc:"The organizations that sustain strong alignment through rapid growth are not the ones that have the best strategy. They are the ones that have made the translation system explicit enough to survive personnel changes, acquisitions, and the natural drift that occurs when any organization scales faster than its communication infrastructure. The highest-performing companies at the next stage of scale are the ones that stress-tested their alignment systems before they needed to. If the alignment you have today depends on specific individuals — the manager who naturally translates strategy, the regional leader who carries the culture — it is strong but fragile. Concentration is not a strength. It is a risk with a timeline.",
+      cta:"Schedule a Diagnostic Conversation to assess whether your translation systems are structural or individual-dependent — and what it would take to make them resilient at the next stage of scale."
+    },
+    accountability:{
+      level:"Strong Alignment",
+      tag:"Your leaders are executing. The accountability chain is working — and it is worth understanding how much of it depends on people versus systems.",
+      ceiling:"The accountability chain you have built is working — and it is one of the hardest things to maintain through rapid growth and acquisition. The companies that lose it don't do so dramatically. They do so gradually, one exception at a time, as growth outpaces the structures that made accountability clear. The earliest signal is almost always the high performer exemption — the manager who stops holding the standard for the rep with the biggest book, reasoning that pragmatism justifies the exception. Once that signal is sent, the standard doesn't recover without direct intervention. The CRM is almost always the first place it surfaces, precisely because it's easy to rationalize and the high performer's resistance is the loudest voice in the room.",
+      desc:"In a typical mid-sized industrial manufacturer or distributor, the managers who can reliably translate strategy into daily observable behavior and hold the accountability chain without structural support are closer to one in eight to one in ten. If the accountability you have today is concentrated in a few exceptional leaders carrying disproportionate weight, you will feel the loss of any one of them immediately. That is not a leadership strength. It is a concentration risk. The organizations that sustain strong accountability through scale and transition are the ones that have made the expectations, enforcement language, and non-negotiables explicit enough to be held by an average manager with the right structured support — not only by exceptional ones.",
+      cta:"Schedule a Diagnostic Conversation to assess whether your accountability systems are structural or individual-dependent, and where they are most vulnerable to leadership transition."
+    },
+    commercial:{
+      level:"Strong Alignment",
+      tag:"Your teams are competing on value. The question is whether that capability is systemic or concentrated in individuals whose departure would change your Win Rate.",
+      ceiling:"Commercial confidence at a team level is rare in industrial and distribution companies — and it is one of the most durable competitive advantages available. When it is present, it shows up in specific and audible ways: the rep who states value or price and stops talking, the manager who coaches toward firmness rather than friendliness and gives reps permission to lose the wrong deals, the VP whose value narrative carries across sites without internal contradiction. They stop trying to be chosen and start trying to be right. Not arrogant — anchored. That posture, when it is present at a team level rather than in isolated individuals, produces compounding advantages in Win Rate, average deal size, and customer retention.",
+      desc:"The question worth answering at your stage is not whether the commercial confidence is present. It is whether it is systemic or concentrated. If your Win Rate, margin performance, and customer retention are disproportionately dependent on a small number of top commercial performers whose departure would be immediately felt — the capability is real but fragile. The organizations that sustain commercial excellence through growth are the ones that have made the language, plays, frameworks, and coaching cadence explicit enough to be installed in an average rep with structured support, not only exhibited naturally by exceptional ones. Concentrated commercial capability is a performance asset. Systemic commercial capability is a strategic one.",
+      cta:"Schedule a Diagnostic Conversation to assess whether your commercial capability is concentrated or systemic — and what it would take to make it resilient as you scale."
+    }
+  }
+};
+
+var COST_INTEL={
+  dilution:{
+    cost:"The dilution problem has a specific P&L signature — it just rarely gets attributed correctly. Across integrations where strategy translation signals were still present at the 180-day mark, it is rare to see locations achieve their full synergy targets inside the first year. The cost accumulates across several lines: COGS variance that won't compress because each location is still running its own configuration and customization logic; SG&A that refuses to scale with revenue because local decision rights are generating account-specific support costs that were supposed to consolidate; and Win Rate variance across locations with the same product, the same pricing, and ostensibly the same team. Flat EBITDA margins and persistent COGS variance after an acquisition or expansion are almost always the fingerprint of entrepreneurial spirit that was affirmed without being bounded by clear operating principles. The cost of closing the gap after it has set in is consistently higher than the cost of preventing it — because the locations have built habits, commitments, and informal standards that predate the strategy.",
+    question:"\"Walk into any one of your locations unannounced and sit in on a customer conversation. Does the rep's positioning — the language, the value framing, the emphasis — match what you would have said? If the answer varies by location, the gap is structural, not individual. The question for your leadership team: what would it take for the answer to be yes, consistently, regardless of which location or which rep?\""
+  },
+  accountability:{
+    cost:"The accountability gap has a measurable signature across several P&L lines. Forecast credibility erodes as exception-protected books become opaque to pipeline management — deals that leadership believes are progressing are not, and the discovery is almost always a quarter late. New-product revenue underperforms plan not because the market isn't there but because the reps who could carry it are not being asked to. SG&A per rep climbs as management time shifts from coaching to chasing information, mediating credit disputes, and approving pricing exceptions that should be inside the system. When the gap runs without a structural reset, adoption stalls, margin dispersion by manager persists, and the most disciplined reps begin to recalibrate or leave. A company running a meaningful accountability gap for a year is absorbing compounding losses across win rate, margin, and cost of sale that began accruing in month one — before the conversation that could have happened at month six. The structural reset that resolves this doesn't come from Sales — it comes when the commercial model becomes an enterprise decision, with a clear mandate that the standard applies without exception.",
+    question:"\"Is there anyone in your current organization whose financial arrangement or protected status effectively exempts them from the standard you're trying to install? A guaranteed payment, a protected book, a legacy arrangement that everyone knows about and no one has named directly? If yes, that arrangement is communicating more about your operating expectations than anything you've said in a meeting — and it needs to be addressed before anything else will hold.\""
+  },
+  commercial:{
+    cost:"The Commercial Confidence gap shows up most directly in Win Rate at the proposal stage — typically lower than the same company's Win Rate at initial qualification, because deals that enter the pipeline are lost when the conversation moves from product to business value. A company running this gap for a year is absorbing compounding losses across win rate, margin, and cost of sale that began accruing in month one — before the conversation that could have happened at month six. Average deal size is also affected: reps who can't engage at a business level sell units rather than scope, leaving expansion revenue on the table in accounts that would have supported it. In P&L terms: underperforming new-product revenue attributed to market conditions, SG&A rising as managers spend time chasing participation rather than driving demand, and ramp time running 50–100% longer than plan. Loss reviews consistently show price as the stated reason — even when the competitor who won wasn't actually cheaper. The buyer chose the seller who made them feel more confident.",
+    question:"\"Ask five reps independently: 'Why should a customer choose us instead of the next viable option?' Listen for whether the answer is in one clean sentence, anchored in customer outcome rather than company attributes. If you hear five different answers — or five versions of features, tenure, and service quality — you are at step one of the commercial confidence degradation sequence. Everything else your team is struggling with in pricing, targeting, and Win Rate is downstream of that answer.\""
+  }
+};
+
+var cur=0,answers={};
+
+function scoreColor(s){
+  if(s>=4)return"#27AE6E";
+  if(s===3)return"#B45309";
+  if(s===2)return"#C8102E";
+  return"#7F1D1D";
+}
+
+function getCeilScores(){
+  var scores={dilution:[],accountability:[],commercial:[]};
+  Qs.forEach(function(q,i){if(answers[i]!==undefined)scores[q.c].push(answers[i]);});
+  var avgs={};
+  Object.keys(scores).forEach(function(k){
+    var arr=scores[k];
+    avgs[k]=arr.length>0?arr.reduce(function(a,b){return a+b;},0)/arr.length:4;
+  });
+  return avgs;
+}
+
+function getWeakestCeil(){
+  var avgs=getCeilScores();
+  var min=5,key="accountability";
+  Object.keys(avgs).forEach(function(k){if(avgs[k]<min){min=avgs[k];key=k;}});
+  return key;
+}
+
+function getTier(total){
+  if(total>=24)return"strong";
+  if(total>=18)return"moderate";
+  return"urgent";
+}
+
+function render(){
+  var q=Qs[cur];
+  document.getElementById("prog-label").textContent="QUESTION "+(cur+1)+" OF "+Qs.length;
+  document.getElementById("ceil-label").textContent=ceilNames[q.c].toUpperCase();
+  document.getElementById("prog-fill").style.width=((cur/Qs.length)*100)+"%";
+  document.getElementById("q-text").textContent=q.text;
+  var btag=document.getElementById("behavioral-tag");
+  if(q.behavioral){btag.classList.remove("hidden");}else{btag.classList.add("hidden");}
+  var container=document.getElementById("opts");
+  container.innerHTML="";
+  q.opts.forEach(function(opt){
+    var sel=answers[cur]===opt.s;
+    var btn=document.createElement("button");
+    btn.className="opt"+(sel?" sel":"");
+    btn.innerHTML='<span class="radio"><span class="rdot"></span></span>'+opt.t;
+    btn.onclick=(function(s){return function(){selectAns(s);};})(opt.s);
+    container.appendChild(btn);
+  });
+  document.getElementById("btn-back").disabled=cur===0;
+  updateNav();
+  renderDots();
+}
+
+function selectAns(score){
+  answers[cur]=score;
+  render();
+  if(cur<Qs.length-1){
+    var card=document.getElementById("q-card");
+    setTimeout(function(){
+      card.classList.add("fade");
+      setTimeout(function(){cur++;card.classList.remove("fade");render();},260);
+    },380);
+  }
+}
+
+function updateNav(){
+  var allDone=Object.keys(answers).length===Qs.length;
+  var hasCur=answers[cur]!==undefined;
+  var nxt=document.getElementById("btn-next");
+  var sub=document.getElementById("btn-submit");
+  if(allDone){nxt.classList.add("hidden");sub.classList.remove("hidden");}
+  else if(hasCur&&cur<Qs.length-1){nxt.classList.remove("hidden");sub.classList.add("hidden");}
+  else{nxt.classList.add("hidden");sub.classList.add("hidden");}
+}
+
+function renderDots(){
+  var c=document.getElementById("dots");c.innerHTML="";
+  Qs.forEach(function(_,i){
+    var d=document.createElement("div");
+    d.className="dot"+(i===cur?" cur":"")+(answers[i]!==undefined?" ans":"");
+    d.onclick=(function(idx){return function(){cur=idx;render();};})(i);
+    c.appendChild(d);
+  });
+}
+
+function goBack(){if(cur>0){var card=document.getElementById("q-card");card.classList.add("fade");setTimeout(function(){cur--;card.classList.remove("fade");render();},260);}}
+function goNext(){if(cur<Qs.length-1){var card=document.getElementById("q-card");card.classList.add("fade");setTimeout(function(){cur++;card.classList.remove("fade");render();},260);}}
+
+function showGate(){
+  document.getElementById("quiz-section").classList.add("hidden");
+  var g=document.getElementById("gate-section");
+  g.classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function validateEmail(e){return/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);}
+
+function submitEmail(){
+  var email=document.getElementById("email-input").value.trim();
+  var err=document.getElementById("email-error");
+  if(!validateEmail(email)){err.style.display="block";return;}
+  err.style.display="none";
+  // In production: POST to CRM/email service here
+  // For now: open summary and show results
+  openSummaryWithEmail(email);
+  showResults();
+}
+
+function skipEmail(){showResults();}
+
+function showResults(){
+  document.getElementById("gate-section").classList.add("hidden");
+  var total=Object.values(answers).reduce(function(a,b){return a+b;},0);
+  var tier=getTier(total);
+  var weak=getWeakestCeil();
+  var variant=VARIANTS[tier][weak];
+  var tierColors={urgent:"#991B1B",moderate:"#B45309",strong:"#27AE6E"};
+  var col=tierColors[tier];
+
+  var rc=document.getElementById("result-card");
+  rc.style.borderLeft="4px solid "+col;
+  rc.style.borderColor=col+"40";
+  document.getElementById("r-label").style.color=col;
+  document.getElementById("r-level").textContent=variant.level;
+  document.getElementById("r-tag").textContent=variant.tag;
+  document.getElementById("r-ceiling").textContent=variant.ceiling;
+  document.getElementById("r-desc").textContent=variant.desc;
+  document.getElementById("score-num").textContent=total;
+  document.getElementById("score-num").style.color=col;
+  document.getElementById("score-box").style.background=col+"20";
+  document.getElementById("score-box").style.border="1px solid "+col+"40";
+  document.getElementById("cta-hl").textContent=variant.cta;
+
+  var bd=document.getElementById("breakdown");
+  bd.innerHTML="";
+  Qs.forEach(function(q,i){
+    var score=answers[i];
+    var sel=q.opts.find(function(o){return o.s===score;});
+    var item=document.createElement("div");
+    item.className="bd-item";
+    item.innerHTML='<div class="bd-badge" style="background:'+scoreColor(score)+'">'+score+'</div><div><div class="bd-ceil">'+ceilNames[q.c]+(q.behavioral?" &mdash; Behavioral Indicator":"")+'</div><div class="bd-ans">'+(sel?sel.t:"")+'</div></div>';
+    bd.appendChild(item);
+  });
+
+  var rs=document.getElementById("results-section");
+  rs.classList.remove("hidden");
+  rs.classList.add("fade-in");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function openSummaryWithEmail(email){openSummaryWindow(email);}
+function openSummary(){openSummaryWindow(null);}
+
+function openSummaryWindow(email){
+  var total=Object.values(answers).reduce(function(a,b){return a+b;},0);
+  var tier=getTier(total);
+  var weak=getWeakestCeil();
+  var variant=VARIANTS[tier][weak];
+  var intel=COST_INTEL[weak];
+  var tierColors={urgent:"#991B1B",moderate:"#B45309",strong:"#27AE6E"};
+  var tierBg={urgent:"#FEE2E2",moderate:"#FEF3C7",strong:"#D1FAE5"};
+  var col=tierColors[tier];
+  var bg=tierBg[tier];
+  var weakName=ceilNames[weak];
+  var dateStr=new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
+  var emailLine=email?"Prepared for: "+email+"<br>":"";
+
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Strategy Translation Diagnostic Summary</title><style>'
+    +'*{box-sizing:border-box;margin:0;padding:0;}body{font-family:Georgia,serif;color:#1a1a1a;background:#fff;padding:48px;max-width:760px;margin:0 auto;}'
+    +'@media print{body{padding:24px;}@page{margin:1in;}}'
+    +'.header{border-bottom:3px solid #0D1F3C;padding-bottom:20px;margin-bottom:32px;display:flex;justify-content:space-between;align-items:flex-end;}'
+    +'.brand{font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:0.12em;color:#0D1F3C;text-transform:uppercase;}'
+    +'.date-info{font-family:Arial,sans-serif;font-size:12px;color:#666;text-align:right;line-height:1.6;}'
+    +'.score-row{display:flex;gap:24px;align-items:stretch;margin-bottom:32px;}'
+    +'.score-block{background:'+bg+';border-left:4px solid '+col+';border-radius:0 8px 8px 0;padding:20px 24px;flex:1;}'
+    +'.score-tier{font-family:Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:'+col+';margin-bottom:6px;}'
+    +'.score-level{font-size:22px;font-weight:700;color:#0D1F3C;margin-bottom:4px;}'
+    +'.score-tag{font-size:14px;color:#444;font-style:italic;}'
+    +'.score-num-block{background:#0D1F3C;border-radius:8px;padding:20px 28px;text-align:center;min-width:90px;display:flex;flex-direction:column;justify-content:center;}'
+    +'.score-big{font-family:Arial,sans-serif;font-size:36px;font-weight:700;color:#fff;}'
+    +'.score-of{font-family:Arial,sans-serif;font-size:10px;color:rgba(255,255,255,0.5);letter-spacing:0.08em;}'
+    +'.section{margin-bottom:32px;}'
+    +'.section-label{font-family:Arial,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#C8102E;margin-bottom:10px;border-bottom:1px solid #eee;padding-bottom:6px;}'
+    +'.section h2{font-size:18px;font-weight:700;color:#0D1F3C;margin-bottom:10px;}'
+    +'.section p{font-size:14px;line-height:1.75;color:#333;margin-bottom:10px;}'
+    +'.cost-box{background:#f8f8f8;border:1px solid #e5e5e5;border-radius:8px;padding:20px 24px;margin-top:12px;}'
+    +'.cost-box p{font-size:13px;line-height:1.75;color:#444;margin:0;}'
+    +'.q-box{background:#0D1F3C;border-radius:8px;padding:24px 28px;margin-top:12px;}'
+    +'.q-box p{font-size:15px;font-style:italic;color:#fff;line-height:1.65;margin:0;text-align:center;}'
+    +'.q-label{font-family:Arial,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#C8102E;text-align:center;margin-bottom:10px;}'
+    +'.footer{border-top:1px solid #eee;padding-top:20px;margin-top:40px;display:flex;justify-content:space-between;align-items:center;}'
+    +'.footer-brand{font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#0D1F3C;letter-spacing:0.1em;}'
+    +'.footer-url{font-family:Arial,sans-serif;font-size:12px;color:#C8102E;}'
+    +'.print-btn{position:fixed;bottom:24px;right:24px;background:#C8102E;color:#fff;border:none;padding:12px 24px;border-radius:6px;font-family:Arial,sans-serif;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:0.06em;text-transform:uppercase;}'
+    +'@media print{.print-btn{display:none;}}'
+    +'</style></head><body>'
+    +'<div class="header"><div><div class="brand">Strategy to Street</div><div style="font-family:Arial,sans-serif;font-size:13px;color:#666;margin-top:4px;">The Strategy Translation Diagnostic — Personal Summary</div></div>'
+    +'<div class="date-info">'+emailLine+dateStr+'</div></div>'
+    +'<div class="score-row"><div class="score-block"><div class="score-tier">Your Result</div><div class="score-level">'+variant.level+'</div><div class="score-tag">'+variant.tag+'</div></div>'
+    +'<div class="score-num-block"><div class="score-big">'+total+'</div><div class="score-of">OUT OF 32</div></div></div>'
+    +'<div class="section"><div class="section-label">Primary Gap Identified</div><h2>'+weakName+'</h2><p>'+variant.ceiling+'</p></div>'
+    +'<div class="section"><div class="section-label">What This Gap Typically Costs</div><h2>The Operational Signature</h2><div class="cost-box"><p>'+intel.cost+'</p></div></div>'
+    +'<div class="section"><div class="section-label">One Question to Bring to Your Leadership Team This Week</div>'
+    +'<div class="q-box"><div class="q-label">Diagnostic Question</div><p>'+intel.question+'</p></div>'
+    +'<p style="margin-top:14px;font-size:13px;color:#666;">How your leadership team responds to this question — and the specificity of their answers — will tell you more about your strategy translation gap than any metric review.</p></div>'
+    +'<div class="footer"><div class="footer-brand">Strategy to Street</div><div class="footer-url">strategystostreet.com</div></div>'
+    +'<button class="print-btn" onclick="window.print()">&#128196; Save / Print PDF</button>'
+    +'</body></html>';
+
+  var w=window.open("","_blank");
+  if(w){w.document.write(html);w.document.close();}
+}
+
+function retake(){answers={};cur=0;document.getElementById("results-section").classList.add("hidden");document.getElementById("gate-section").classList.add("hidden");document.getElementById("quiz-section").classList.remove("hidden");render();window.scrollTo({top:0,behavior:"smooth"});}
+
+render();
+</script>
+</body>
+</html>
